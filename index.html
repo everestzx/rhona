@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetes Regression · Rose</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Nunito:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --rose-50:  #fff1f2;
+            --rose-100: #ffe4e6;
+            --rose-200: #fecdd3;
+            --rose-300: #fda4af;
+            --rose-400: #fb7185;
+            --rose-500: #f43f5e;
+            --rose-600: #e11d48;
+            --blush:    #fdf2f4;
+            --petal:    #fce7eb;
+            --ink:      #4a1528;
+            --ink-mid:  #7c3048;
+            --ink-muted:#b07080;
+            --ink-faint:#d4a0ae;
+            --white:    #ffffff;
+            --border:   #f9d0d8;
+            --green:    #15803d;
+            --green-bg: #dcfce7;
+            --green-bd: #86efac;
+            --red:      #be123c;
+            --red-bg:   #ffe4e8;
+            --red-bd:   #fda4af;
+            --amber:    #b45309;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--blush);
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        .site-header {
+            background: linear-gradient(135deg, #fda4af 0%, #fb7185 50%, #f43f5e 100%);
+            padding: 2.5rem 3rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .site-header::before {
+            content: '✿';
+            position: absolute;
+            right: 2.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 6rem;
+            opacity: 0.12;
+            line-height: 1;
+        }
+        .site-header::after {
+            content: '✿';
+            position: absolute;
+            right: 8rem;
+            top: -1rem;
+            font-size: 3rem;
+            opacity: 0.08;
+            transform: rotate(30deg);
+        }
+        .header-text h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            color: var(--white);
+            line-height: 1.15;
+            letter-spacing: -0.01em;
+        }
+        .header-text h1 em {
+            font-style: italic;
+            font-weight: 400;
+        }
+        .header-text p {
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.72);
+            margin-top: 0.3rem;
+            font-family: 'DM Mono', monospace;
+            letter-spacing: 0.04em;
+        }
+        .header-badge {
+            margin-left: auto;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 30px;
+            padding: 0.35rem 1rem;
+            font-size: 0.7rem;
+            color: var(--white);
+            font-family: 'DM Mono', monospace;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+            z-index: 1;
+        }
+
+        /* ── Layout ── */
+        .main { max-width: 1080px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+        /* ── Section labels ── */
+        .section-label {
+            font-size: 0.62rem;
+            font-family: 'DM Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            color: var(--rose-400);
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .section-label::before {
+            content: '';
+            width: 18px;
+            height: 2px;
+            background: var(--rose-300);
+            border-radius: 2px;
+            display: inline-block;
+        }
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem;
+            color: var(--ink);
+            letter-spacing: -0.01em;
+            margin-bottom: 1.25rem;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(244,63,94,0.06);
+        }
+        .card-sub {
+            font-size: 0.78rem;
+            color: var(--ink-muted);
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        /* ── Upload zone ── */
+        #dropZone {
+            border: 2px dashed var(--rose-200);
+            border-radius: 14px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            background: var(--blush);
+        }
+        #dropZone:hover, #dropZone.dragover {
+            border-color: var(--rose-400);
+            background: var(--rose-50);
+        }
+        #dropZone .icon { font-size: 2.2rem; margin-bottom: 0.75rem; }
+        #dropZone strong { display: block; font-size: 0.95rem; font-weight: 600; color: var(--ink); margin-bottom: 0.35rem; }
+        #dropZone span { font-size: 0.72rem; color: var(--ink-muted); font-family: 'DM Mono', monospace; }
+
+        .file-badge {
+            display: none;
+            margin-top: 1rem;
+            padding: 0.6rem 1.1rem;
+            background: var(--green-bg);
+            border: 1px solid var(--green-bd);
+            border-radius: 10px;
+            font-size: 0.82rem;
+            color: var(--green);
+            font-weight: 600;
+        }
+        .file-badge.show { display: block; }
+
+        /* ── Dividers ── */
+        .section-sep {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 2.5rem 0;
+        }
+
+        /* ── Tables ── */
+        .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-family: 'DM Mono', monospace; }
+        th {
+            background: linear-gradient(135deg, var(--rose-400), var(--rose-500));
+            color: var(--white);
+            padding: 0.65rem 0.8rem;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.66rem;
+            white-space: nowrap;
+            letter-spacing: 0.02em;
+        }
+        td { padding: 0.52rem 0.8rem; border-bottom: 1px solid var(--rose-50); text-align: center; color: var(--ink-mid); }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { filter: brightness(0.97); }
+        .row-mean td { background: #fff8e7; font-weight: 700; color: var(--amber); }
+
+        /* Diabetic / Non-diabetic row tinting */
+        .row-diabetic td { background: #fff0f2; }
+        .row-healthy td { background: #f0fdf4; }
+        .row-diabetic:hover td { background: #ffe4e8; }
+        .row-healthy:hover td { background: #dcfce7; }
+
+        /* Status badge in Outcome column */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.18rem 0.55rem;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+        .badge-dm { background: #fecdd3; color: #be123c; }
+        .badge-ok { background: #bbf7d0; color: #15803d; }
+
+        /* Summary strip */
+        .outcome-summary {
+            display: flex;
+            gap: 1rem;
+            padding: 0.6rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.72rem;
+            font-family: 'DM Mono', monospace;
+            background: var(--blush);
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .outcome-summary .os-item { display: flex; align-items: center; gap: 0.4rem; }
+        .outcome-summary .os-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .os-dot-dm { background: #fb7185; }
+        .os-dot-ok { background: #4ade80; }
+        .os-count { font-weight: 700; color: var(--ink); }
+        .os-label { color: var(--ink-muted); }
+
+        /* ── Row limit buttons ── */
+        .row-btn {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 500;
+            padding: 0.25rem 0.65rem;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--white);
+            color: var(--ink-muted);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .row-btn:hover { border-color: var(--rose-300); color: var(--rose-500); }
+        .row-btn.active { background: var(--rose-400); color: var(--white); border-color: var(--rose-400); }
+
+        /* ── Slope cards ── */
+        .slope-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .slope-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.1rem 1.25rem;
+            border-top: 3px solid var(--rose-300);
+            box-shadow: 0 2px 8px rgba(244,63,94,0.05);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .slope-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(244,63,94,0.1); }
+        .slope-card .var-label { font-size: 0.62rem; font-family: 'DM Mono', monospace; color: var(--rose-400); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.3rem; }
+        .slope-card .var-name { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.7rem; color: var(--ink); }
+        .slope-stat { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; margin-bottom: 0.2rem; }
+        .slope-stat .stat-key { color: var(--ink-muted); }
+        .slope-stat .stat-val { font-family: 'DM Mono', monospace; font-weight: 600; color: var(--ink-mid); }
+
+        /* ── Intercept ── */
+        .intercept-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+        .intercept-pill {
+            background: var(--rose-50);
+            border: 1px solid var(--rose-200);
+            border-radius: 20px;
+            padding: 0.28rem 0.75rem;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--ink-mid);
+        }
+        .intercept-pill span { color: var(--rose-400); }
+        .intercept-final {
+            background: linear-gradient(135deg, var(--rose-400) 0%, var(--rose-500) 100%);
+            color: var(--white);
+            border-radius: 12px;
+            padding: 1.1rem 1.5rem;
+            font-family: 'DM Mono', monospace;
+            margin-top: 0.75rem;
+        }
+        .intercept-final .if-label { font-size: 0.62rem; color: rgba(255,255,255,0.65); margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.12em; }
+        .intercept-final .if-val { font-size: 1.5rem; font-weight: 500; color: var(--white); }
+
+        /* ── Equation box ── */
+        .model-eq-box {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 2px 12px rgba(244,63,94,0.06);
+        }
+        .eq-eyebrow {
+            font-size: 0.62rem;
+            font-family: 'DM Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            color: var(--rose-400);
+            margin-bottom: 1rem;
+        }
+        .eq-formula {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--ink-mid);
+            background: var(--blush);
+            border: 1px solid var(--rose-200);
+            border-radius: 10px;
+            padding: 1.1rem 1.5rem;
+            display: inline-block;
+            word-break: break-all;
+            text-align: left;
+            max-width: 100%;
+        }
+        .eq-note { margin-top: 0.8rem; font-size: 0.73rem; color: var(--ink-muted); }
+
+        /* ── Prediction inputs ── */
+        .pred-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.68rem;
+            font-family: 'DM Mono', monospace;
+            font-weight: 500;
+            color: var(--ink-muted);
+            margin-bottom: 0.3rem;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 0.58rem 0.85rem;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.85rem;
+            background: var(--blush);
+            color: var(--ink);
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .input-group input:focus { outline: none; border-color: var(--rose-400); background: var(--white); }
+
+        /* ── Buttons ── */
+        .btn-row { display: flex; gap: 0.75rem; }
+        .btn {
+            padding: 0.65rem 1.75rem;
+            border-radius: 30px;
+            border: none;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--rose-400), var(--rose-500));
+            color: var(--white);
+            box-shadow: 0 4px 14px rgba(244,63,94,0.3);
+        }
+        .btn-primary:hover { box-shadow: 0 6px 20px rgba(244,63,94,0.4); transform: translateY(-1px); }
+        .btn-ghost { background: transparent; color: var(--ink-muted); border: 1.5px solid var(--border); }
+        .btn-ghost:hover { border-color: var(--rose-300); color: var(--rose-500); }
+
+        /* ── Result ── */
+        .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+        .result-card {
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+        .result-card.dm { background: var(--red-bg); border: 2px solid var(--red-bd); }
+        .result-card.ok { background: var(--green-bg); border: 2px solid var(--green-bd); }
+        .res-num {
+            font-family: 'Playfair Display', serif;
+            font-size: 4.5rem;
+            line-height: 1;
+            margin-bottom: 0.25rem;
+        }
+        .result-card.dm .res-num { color: var(--red); }
+        .result-card.ok .res-num { color: var(--green); }
+        .res-label { font-weight: 700; font-size: 1.15rem; margin-bottom: 0.4rem; }
+        .res-raw { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--ink-muted); }
+
+        .step-pre {
+            background: var(--petal);
+            color: var(--ink-mid);
+            border: 1px solid var(--rose-200);
+            border-radius: 10px;
+            padding: 1rem;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.76rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* ── Progressive reveal ── */
+        .reveal-section {
+            display: block;
+            position: relative;
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        /* Locked overlay */
+        .lock-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: rgba(253, 242, 244, 0.6);
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .lock-overlay .lock-icon { font-size: 1.6rem; }
+        .lock-overlay .lock-label {
+            font-size: 0.72rem;
+            font-family: 'DM Mono', monospace;
+            color: var(--ink-muted);
+            letter-spacing: 0.06em;
+        }
+
+        /* Blur the content underneath when locked */
+        .reveal-section.locked > *:not(.lock-overlay) {
+            filter: blur(3px);
+            user-select: none;
+            pointer-events: none;
+        }
+        .reveal-section.locked { position: relative; }
+        .reveal-section.unlocked .lock-overlay { opacity: 0; pointer-events: none; }
+        .reveal-section.unlocked > *:not(.lock-overlay) { filter: none; }
+
+        #predResult { display: none; }
+        #predResult.show { display: block; }
+    </style>
+</head>
+<body>  
+
+<div class="main">
+
+    <!-- Step 1: Upload -->
+    <div class="section-label">Data Input</div>
+    <p class="section-title">Upload your dataset</p>
+
+    <div class="card">
+        <div id="dropZone">
+            <div class="icon">🌸</div>
+            <strong>Drop your CSV file here, or click to browse</strong>
+            <span>Expects columns: Pregnancies, Glucose, BP, Skin, Insulin, BMI, DPF, Age, Outcome</span>
+        </div>
+        <input type="file" id="fileInput" accept=".csv" style="display:none">
+        <div id="fileBadge" class="file-badge">
+            ✓ <strong id="fileName"></strong> — <span id="rowCount"></span>
+        </div>
+    </div>
+
+    <!-- Step 2: Data Preview -->
+    <div id="sectionDataPreview" class="reveal-section locked">
+        <div class="lock-overlay"><div class="lock-icon">🔒</div><div class="lock-label">Upload a CSV to unlock</div></div>
+        <hr class="section-sep">
+        <div class="section-label">Training Data</div>
+        <p class="section-title">Historical data preview</p>
+        <div class="card" style="padding:0; overflow:hidden;">
+            <div style="padding:0.85rem 1.25rem; border-bottom:1px solid var(--border); display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+                <span style="font-size:0.8rem; font-weight:600; color:var(--ink-mid);" id="dataPreviewDesc">Showing 10 of 768 records · ȳ = 0.3490</span>
+                <div style="margin-left:auto; display:flex; align-items:center; gap:0.4rem;">
+                    <span style="font-size:0.68rem; color:var(--ink-muted); font-family:'DM Mono',monospace;">Show rows:</span>
+                    <div style="display:flex; gap:0.3rem;">
+                        <button class="row-btn active" data-val="10" onclick="setRowLimit(this)">10</button>
+                        <button class="row-btn" data-val="25" onclick="setRowLimit(this)">25</button>
+                        <button class="row-btn" data-val="50" onclick="setRowLimit(this)">50</button>
+                        <button class="row-btn" data-val="all" onclick="setRowLimit(this)">All</button>
+                    </div>
+                </div>
+            </div>
+            <div class="outcome-summary" id="outcomeSummary">
+                <div class="os-item"><span class="os-dot os-dot-dm"></span><span class="os-count" id="countDM">—</span><span class="os-label">Diabetic</span></div>
+                <div class="os-item"><span class="os-dot os-dot-ok"></span><span class="os-count" id="countOK">—</span><span class="os-label">Non-diabetic</span></div>
+                <div class="os-item" style="margin-left:auto;"><span class="os-label">Row color: &nbsp;</span><span style="background:#fecdd3;border-radius:3px;padding:0.1rem 0.4rem;font-size:0.62rem;color:#be123c;font-weight:700;">Diabetic</span>&nbsp;<span style="background:#bbf7d0;border-radius:3px;padding:0.1rem 0.4rem;font-size:0.62rem;color:#15803d;font-weight:700;">Non-diabetic</span></div>
+            </div>
+            <div class="table-wrap" style="border:none; border-radius:0;" id="dataPreviewTable"></div>
+        </div>
+    </div>
+
+    <!-- Step 3: Coefficients -->
+    <div id="sectionCoefficients" class="reveal-section locked">
+        <div class="lock-overlay"><div class="lock-icon">🔒</div><div class="lock-label">Upload a CSV to unlock</div></div>
+        <hr class="section-sep">
+        <div class="section-label">Model Coefficients</div>
+        <p class="section-title">Variable slopes &amp; intercepts</p>
+        <div class="slope-grid" id="varBlocks"></div>
+    </div>
+
+    <!-- Step 4: Intercept -->
+    <div id="sectionIntercept" class="reveal-section locked">
+        <div class="lock-overlay"><div class="lock-icon">🔒</div><div class="lock-label">Upload a CSV to unlock</div></div>
+        <hr class="section-sep">
+        <div class="section-label">Y-Intercept</div>
+        <p class="section-title">Overall intercept (b)</p>
+        <div class="card">
+            <p class="card-sub">Individual feature intercepts averaged to produce the global constant term.</p>
+            <div class="intercept-pills" id="interceptPills"></div>
+            <div class="intercept-final" id="interceptFinal"></div>
+        </div>
+    </div>
+
+    <!-- Step 5: Equation -->
+    <div id="sectionEquation" class="reveal-section locked">
+        <div class="lock-overlay"><div class="lock-icon">🔒</div><div class="lock-label">Upload a CSV to unlock</div></div>
+        <hr class="section-sep">
+        <div class="model-eq-box" id="modelBox"></div>
+    </div>
+
+    <!-- Step 6: Prediction -->
+    <div id="sectionPrediction" class="reveal-section locked">
+        <div class="lock-overlay"><div class="lock-icon">🔒</div><div class="lock-label">Upload a CSV to unlock</div></div>
+        <div class="section-label">Patient Evaluation</div>
+        <p class="section-title">Individual prediction</p>
+        <div class="card">
+            <p class="card-sub">Enter raw patient values below. The result is thresholded at 0.5.</p>
+            <div class="pred-inputs" id="predInputs"></div>
+            <div class="btn-row">
+                <button class="btn btn-primary" onclick="predict()">Calculate ✦</button>
+                <button class="btn btn-ghost" onclick="clearPred()">Clear</button>
+            </div>
+
+            <div id="predResult">
+                <div class="divider"></div>
+                <div id="predResultCard"></div>
+                <div style="margin-top:1.25rem; margin-bottom:0.5rem; font-size:0.78rem; font-weight:700; color:var(--ink-muted);">Step-by-Step Calculation</div>
+                <pre class="step-pre" id="predStepStr"></pre>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const LABELS = ['Pregnancies','Glucose','BloodPressure','SkinThickness','Insulin','BMI','DiabetesPedigreeFunction','Age'];
+const KEYS   = ['Pregnancies','Glucose','BloodPressure','SkinThickness','Insulin','BMI','DiabetesPedigreeFunction','Age'];
+const TARGET = 'Outcome';
+
+let DATA=[], SLOPES=[], INTERCEPTS=[], X_MEANS=[], Y_MEAN=0, ROW_LIMIT=10;
+const sum  = a => a.reduce((s,v)=>s+v,0);
+const mean = a => sum(a)/a.length;
+const fmt  = n => (+n).toFixed(4);
+
+function revealSection(id, delay=0){
+    setTimeout(()=>{
+        const el=document.getElementById(id);
+        el.classList.remove('locked');
+        el.classList.add('unlocked');
+        // Remove overlay after transition
+        setTimeout(()=>{
+            const ov=el.querySelector('.lock-overlay');
+            if(ov) ov.remove();
+        }, 450);
+    }, delay);
+}
+
+// ── Decoy data shown before upload ──
+const DECOY_ROWS = [
+    [6,148,72,35,0,33.6,0.627,50,1],
+    [1,85,66,29,0,26.6,0.351,31,0],
+    [8,183,64,0,0,23.3,0.672,32,1],
+    [1,89,66,23,94,28.1,0.167,21,0],
+    [0,137,40,35,168,43.1,2.288,33,1],
+    [5,116,74,0,0,25.6,0.201,30,0],
+    [3,78,50,32,88,31.0,0.248,26,1],
+    [10,115,0,0,0,35.3,0.134,29,0],
+    [2,197,70,45,543,30.5,0.158,53,1],
+    [8,125,96,0,0,0.0,0.232,54,1],
+];
+const DECOY_MEANS = [3.845,120.894,69.105,20.536,79.799,31.992,0.4718,33.240,0.349];
+
+function renderDecoyTable(){
+    document.getElementById('countDM').textContent = '268';
+    document.getElementById('countOK').textContent = '500';
+    let h='<table><thead><tr><th>#</th>'+LABELS.map((l,i)=>`<th>x${i+1}·${l}</th>`).join('')+'<th>Status</th></tr></thead><tbody>';
+    DECOY_ROWS.forEach((row,i)=>{
+        const isDM = row[8]===1;
+        const rowClass = isDM ? 'row-diabetic' : 'row-healthy';
+        const badge = isDM
+            ? '<span class="badge badge-dm">● Diabetic</span>'
+            : '<span class="badge badge-ok">● Non-diabetic</span>';
+        h+=`<tr class="${rowClass}"><td>${i+1}</td>`+row.slice(0,8).map(v=>`<td>${v.toFixed(4)}</td>`).join('')+`<td>${badge}</td></tr>`;
+    });
+    h+=`<tr class="row-mean"><td>x̄</td>`+DECOY_MEANS.map(m=>`<td>${m.toFixed(4)}</td>`).join('')+`<td>—</td></tr></tbody></table>`;
+    document.getElementById('dataPreviewTable').innerHTML=h;
+}
+
+function renderDecoyVarBlocks(){
+    const decoySlopes=[0.006234,-0.000842,0.003201,0.001543,-0.000234,0.007821,0.043210,0.001234];
+    const decoyIntercepts=[0.3251,0.4512,0.2894,0.3301,0.3489,0.0923,0.1432,0.3088];
+    const decoyMeans=[3.845,120.894,69.105,20.536,79.799,31.992,0.4718,33.240];
+    const c=document.getElementById('varBlocks');
+    c.innerHTML='';
+    KEYS.forEach((key,i)=>{
+        c.innerHTML+=`
+        <div class="slope-card">
+            <div class="var-label">x${i+1}</div>
+            <div class="var-name">${LABELS[i]}</div>
+            <div class="slope-stat"><span class="stat-key">Slope (m)</span><span class="stat-val">${decoySlopes[i].toFixed(6)}</span></div>
+            <div class="slope-stat"><span class="stat-key">Intercept (b)</span><span class="stat-val">${decoyIntercepts[i].toFixed(6)}</span></div>
+            <div class="slope-stat"><span class="stat-key">x̄</span><span class="stat-val">${decoyMeans[i].toFixed(4)}</span></div>
+        </div>`;
+    });
+}
+
+function renderDecoyIntercept(){
+    const decoyB=[0.3251,0.4512,0.2894,0.3301,0.3489,0.0923,0.1432,0.3088];
+    const avg=(decoyB.reduce((a,b)=>a+b,0)/decoyB.length);
+    const pills=decoyB.map((b,i)=>`<div class="intercept-pill"><span>b${i+1}=</span>${b.toFixed(4)}</div>`).join('');
+    document.getElementById('interceptPills').innerHTML=pills;
+    document.getElementById('interceptFinal').innerHTML=`<div class="if-label">Global Intercept b = avg(b₁…b₈)</div><div class="if-val">${avg.toFixed(4)}</div>`;
+}
+
+function renderDecoyEquation(){
+    document.getElementById('modelBox').innerHTML=`
+        <div class="eq-eyebrow">Derived Regression Equation</div>
+        <div class="eq-formula">y = (0.00623)x1 + (0.00421)x2 - (0.00312)x3 + (0.00154)x4 - (0.00023)x5 + (0.00782)x6 + (0.04321)x7 + (0.00123)x8 + 0.28490</div>
+        <div class="eq-note">Threshold: y ≥ 0.5 → Outcome 1 (Diabetic) &nbsp;·&nbsp; y < 0.5 → Outcome 0 (Non-diabetic)</div>`;
+}
+
+// Render decoy on page load
+renderDecoyTable();
+renderDecoyVarBlocks();
+renderDecoyIntercept();
+renderDecoyEquation();
+
+function setRowLimit(btn){
+    document.querySelectorAll('.row-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ROW_LIMIT = btn.dataset.val==='all' ? Infinity : parseInt(btn.dataset.val);
+    renderDataPreview();
+}
+
+// Build prediction inputs
+const predInputs = document.getElementById('predInputs');
+LABELS.forEach((l,i)=>{
+    predInputs.innerHTML+=`<div class="input-group"><label>x${i+1} · ${l}</label><input type="number" id="i${i+1}" placeholder="0.0"></div>`;
+});
+
+// File handling
+const fileInput=document.getElementById('fileInput'), dropZone=document.getElementById('dropZone');
+fileInput.addEventListener('change',e=>{if(e.target.files.length)loadFile(e.target.files[0]);});
+dropZone.addEventListener('click',()=>fileInput.click());
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('dragover');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('dragover');if(e.dataTransfer.files.length)loadFile(e.dataTransfer.files[0]);});
+
+function loadFile(file){const r=new FileReader();r.onload=e=>parseCSV(e.target.result,file.name);r.readAsText(file);}
+
+function parseCSV(text,name){
+    const lines=text.trim().split(/\r?\n/);
+    if(lines.length<2)return;
+    DATA=[];
+    lines.slice(1).forEach(l=>{
+        const row=l.split(',').map(c=>parseFloat(c.trim()));
+        if(row.length>=9){
+            let obj={};
+            KEYS.forEach((k,i)=>obj[k]=row[i]);
+            obj[TARGET]=row[8];
+            DATA.push(obj);
+        }
+    });
+    document.getElementById('fileName').textContent=name;
+    document.getElementById('rowCount').textContent=DATA.length+' rows loaded';
+    document.getElementById('fileBadge').classList.add('show');
+    buildModel();
+}
+
+function buildModel(){
+    const yArr=DATA.map(d=>d[TARGET]);
+    Y_MEAN=mean(yArr);
+    SLOPES=[];INTERCEPTS=[];X_MEANS=[];
+    KEYS.forEach(key=>{
+        const xArr=DATA.map(d=>d[key]);
+        const xm=mean(xArr);
+        X_MEANS.push(xm);
+        const num=sum(xArr.map((x,i)=>(x-xm)*(yArr[i]-Y_MEAN)));
+        const den=sum(xArr.map(x=>Math.pow(x-xm,2)));
+        const m=den===0?0:num/den;
+        SLOPES.push(m);
+        INTERCEPTS.push(Y_MEAN-m*xm);
+    });
+    const overallB=mean(INTERCEPTS);
+    renderDataPreview();
+    renderVarBlocks();
+    renderInterceptPanel(overallB);
+    renderModelEquation(overallB);
+    revealSection('sectionDataPreview',0);
+    revealSection('sectionCoefficients',150);
+    revealSection('sectionIntercept',300);
+    revealSection('sectionEquation',450);
+    revealSection('sectionPrediction',600);
+}
+
+function renderDataPreview(){
+    const show=Math.min(DATA.length, ROW_LIMIT===Infinity?DATA.length:ROW_LIMIT);
+    document.getElementById('dataPreviewDesc').textContent=`Showing ${show} of ${DATA.length} records · ȳ = ${fmt(Y_MEAN)}`;
+    const totalDM = DATA.filter(d=>d[TARGET]===1).length;
+    const totalOK = DATA.length - totalDM;
+    document.getElementById('countDM').textContent = totalDM;
+    document.getElementById('countOK').textContent = totalOK;
+    let h='<table><thead><tr><th>#</th>'+LABELS.map((l,i)=>`<th>x${i+1}·${l}</th>`).join('')+'<th>Status</th></tr></thead><tbody>';
+    DATA.slice(0,show).forEach((row,i)=>{
+        const isDM = row[TARGET]===1;
+        const rowClass = isDM ? 'row-diabetic' : 'row-healthy';
+        const badge = isDM
+            ? '<span class="badge badge-dm">● Diabetic</span>'
+            : '<span class="badge badge-ok">● Non-diabetic</span>';
+        h+=`<tr class="${rowClass}"><td>${i+1}</td>`+KEYS.map(k=>`<td>${fmt(row[k])}</td>`).join('')+`<td>${badge}</td></tr>`;
+    });
+    h+=`<tr class="row-mean"><td>x̄</td>`+X_MEANS.map(m=>`<td>${fmt(m)}</td>`).join('')+`<td>—</td></tr></tbody></table>`;
+    document.getElementById('dataPreviewTable').innerHTML=h;
+}
+
+function renderVarBlocks(){
+    const c=document.getElementById('varBlocks');
+    c.innerHTML='';
+    KEYS.forEach((key,i)=>{
+        const m=SLOPES[i],b=INTERCEPTS[i];
+        c.innerHTML+=`
+        <div class="slope-card">
+            <div class="var-label">x${i+1}</div>
+            <div class="var-name">${LABELS[i]}</div>
+            <div class="slope-stat"><span class="stat-key">Slope (m)</span><span class="stat-val">${m.toFixed(6)}</span></div>
+            <div class="slope-stat"><span class="stat-key">Intercept (b)</span><span class="stat-val">${b.toFixed(6)}</span></div>
+            <div class="slope-stat"><span class="stat-key">x̄</span><span class="stat-val">${X_MEANS[i].toFixed(4)}</span></div>
+        </div>`;
+    });
+}
+
+function renderInterceptPanel(overallB){
+    const pills=INTERCEPTS.map((b,i)=>`<div class="intercept-pill"><span>b${i+1}=</span>${fmt(b)}</div>`).join('');
+    document.getElementById('interceptPills').innerHTML=pills;
+    document.getElementById('interceptFinal').innerHTML=`<div class="if-label">Global Intercept b = avg(b₁…b₈)</div><div class="if-val">${fmt(overallB)}</div>`;
+}
+
+function renderModelEquation(overallB){
+    let terms=SLOPES.map((m,i)=>`${m>=0?(i===0?'':'+'):'-'} (${Math.abs(m).toFixed(5)})x${i+1}`).join(' ');
+    document.getElementById('modelBox').innerHTML=`
+        <div class="eq-eyebrow">Derived Regression Equation</div>
+        <div class="eq-formula">y = ${terms} ${overallB>=0?'+':'-'} ${Math.abs(overallB).toFixed(5)}</div>
+        <div class="eq-note">Threshold: y ≥ 0.5 → Outcome 1 (Diabetic) &nbsp;·&nbsp; y < 0.5 → Outcome 0 (Non-diabetic)</div>`;
+}
+
+function predict(){
+    const vals=[];
+    for(let i=1;i<=8;i++){
+        const v=parseFloat(document.getElementById('i'+i).value);
+        if(isNaN(v))return alert('Please fill in all fields.');
+        vals.push(v);
+    }
+    const b=mean(INTERCEPTS);
+    let y=b;
+    SLOPES.forEach((m,i)=>y+=m*vals[i]);
+    const isDM=y>=0.5;
+    document.getElementById('predResultCard').innerHTML=`
+        <div class="result-card ${isDM?'dm':'ok'}">
+            <div class="res-num">${isDM?1:0}</div>
+            <div class="res-label">${isDM?'Diabetic':'Non-diabetic'}</div>
+            <div class="res-raw">Raw score: ${y.toFixed(6)} · threshold 0.5</div>
+        </div>`;
+    let step=`y = ${fmt(b)}\n  `+SLOPES.map((m,i)=>`${m>=0?'+':'-'} (${Math.abs(m).toFixed(5)} × ${vals[i]})`).join('\n  ')+`\n\ny = ${y.toFixed(6)}\n→ Outcome: ${isDM?1:0} (${isDM?'Diabetic':'Non-diabetic'})`;
+    document.getElementById('predStepStr').textContent=step;
+    document.getElementById('predResult').classList.add('show');
+}
+
+function clearPred(){
+    for(let i=1;i<=8;i++)document.getElementById('i'+i).value='';
+    document.getElementById('predResult').classList.remove('show');
+}
+</script>
+</body>
+</html>
